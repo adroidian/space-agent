@@ -265,15 +265,24 @@ globalThis.dashboardWelcome = function dashboardWelcome() {
       this.installingExampleId = example.id;
 
       try {
-        const createdSpace = await globalThis.space.spaces.installExampleSpace({
-          id: example.id,
-          replace: false,
-          sourcePath: example.sourcePath
-        });
+        // If a space with this title already exists, open it instead of creating a duplicate.
+        const existingSpaces = await globalThis.space.spaces.listSpaces();
+        const exampleTitle = getSpaceDisplayTitle(example);
+        const existingSpace = existingSpaces.find(
+          (s) => getSpaceDisplayTitle(s) === exampleTitle
+        );
 
-        showToast(`Opened "${getSpaceDisplayTitle(createdSpace)}".`, {
-          tone: "success"
-        });
+        if (existingSpace) {
+          await globalThis.space.spaces.openSpace(existingSpace.id);
+          showToast(`Opened "${exampleTitle}".`, { tone: "success" });
+        } else {
+          const createdSpace = await globalThis.space.spaces.installExampleSpace({
+            id: example.id,
+            replace: false,
+            sourcePath: example.sourcePath
+          });
+          showToast(`Opened "${getSpaceDisplayTitle(createdSpace)}".`, { tone: "success" });
+        }
       } catch (error) {
         logDashboardWelcomeError("installExample failed", error);
         showToast(String(error?.message || "Unable to open that demo space."), {
